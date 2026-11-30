@@ -1,0 +1,22 @@
+# Override for WSL2 hosts where the NVIDIA container runtime is unavailable
+# (e.g. snap-packaged Docker): pass the WSL GPU device and driver userspace
+# straight into the worker instead of using the nvidia runtime.
+#
+# One-time setup (snap docker cannot mount /usr/lib/wsl directly):
+#   mkdir -p .wsl-gpu-libs .wsl-gpu-drivers
+#   cp /usr/lib/wsl/lib/* .wsl-gpu-libs/
+#   cp -r /usr/lib/wsl/drivers/nv_dispi.inf_amd64_* .wsl-gpu-drivers/
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.wsl.yml up -d
+
+services:
+  worker:
+    deploy: !reset {}
+    devices:
+      - /dev/dxg
+    volumes:
+      - ./.wsl-gpu-libs:/usr/lib/wsl/lib:ro
+      - ./.wsl-gpu-drivers:/usr/lib/wsl/drivers:ro
+    environment:
+      - LD_LIBRARY_PATH=/usr/lib/wsl/lib

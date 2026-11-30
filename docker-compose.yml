@@ -1,0 +1,56 @@
+# Karao - self-hosted karaoke pipeline.
+#
+# Configure the music mounts via .env (see .env.example):
+  # KARAO_INPUT  - host directory with your music library (mounted read-only)
+  # KARAO_OUTPUT - host directory for generated stems/lyrics/artifacts
+#
+# GPU: the worker requests the NVIDIA runtime below. On a host without the
+# NVIDIA Container Toolkit, remove the `deploy:` block from the worker -
+# it will fall back to CPU processing (slower) and log a warning.
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    command: python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "${KARAO_API_PORT:-8000}:8000"
+    volumes:
+      - ${KARAO_INPUT:-./data/input}:/data/input:ro
+      - ${KARAO_OUTPUT:-./data/output}:/data/output
+      - karao-db:/data/db
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    command: python3 -m app.worker
+    volumes:
+      - ${KARAO_INPUT:-./data/input}:/data/input:ro
+      - ${KARAO_OUTPUT:-./data/output}:/data/output
+      - karao-db:/data/db
+      - karao-models:/root/.cache  # demucs/whisper model weights
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "${KARAO_HTTP_PORT:-3000}:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  karao-db:
+  karao-models:

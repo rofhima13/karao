@@ -1,0 +1,30 @@
+.claude
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Runtime data (mounted dirs / local dev)
+data/output/*
+!data/output/.gitkeep
+data/input/*
+!data/input/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+
+# WSL GPU passthrough copies (see docker-compose.wsl.yml)
+.wsl-gpu-libs/
+.wsl-gpu-drivers/
+
+# Misc
+.env
+.DS_Store
+build.log
